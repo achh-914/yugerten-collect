@@ -1,3 +1,4 @@
+<img src="assets/logo.svg" alt="YUGERTEN COLLECT" width="560" />
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24&height=220&section=header&text=YUGERTEN%20COLLECT&fontSize=52&fontColor=ffffff&animation=fadeIn&fontAlignY=36&desc=Autonomous%20Receivables%20%26%20Collections%20Platform&descAlignY=58&descSize=18" alt="YUGERTEN COLLECT" />
