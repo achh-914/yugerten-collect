@@ -33,6 +33,8 @@ A **digital collections department** for B2B companies. Connect invoices, set po
 
 ## How a receivable moves
 
+<img src="assets/architecture.svg" alt="YUGERTEN COLLECT architecture" width="100%" />
+
 ```mermaid
 flowchart LR
     A[Invoice import] --> B[Validation]
