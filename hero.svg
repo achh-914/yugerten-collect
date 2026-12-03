@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="YUGERTEN COLLECT">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f81f7"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#2dd4bf" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#0d1117" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0 H0 V40" fill="none" stroke="#1b2330" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="360" rx="20" fill="#0d1117"/>
+  <rect width="1200" height="360" rx="20" fill="url(#grid)"/>
+  <rect width="1200" height="360" rx="20" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1199" height="359" rx="19.5" fill="none" stroke="#30363d"/>
+
+  <text x="60" y="140" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="58" font-weight="800" letter-spacing="2" fill="#ffffff">YUGERTEN <tspan fill="url(#g)">COLLECT</tspan></text>
+  <text x="62" y="186" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="22" fill="#9da7b3">Autonomous receivables and collections for B2B</text>
+
+  <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="600">
+    <rect x="62" y="228" width="190" height="38" rx="19" fill="#12202f" stroke="#1f6feb"/>
+    <text x="157" y="252" text-anchor="middle" fill="#79c0ff">Darija · AR · FR · EN</text>
+    <rect x="266" y="228" width="170" height="38" rx="19" fill="#2a2110" stroke="#f0b429"/>
+    <text x="351" y="252" text-anchor="middle" fill="#f0b429">Policy-governed</text>
+    <rect x="450" y="228" width="170" height="38" rx="19" fill="#0d2a26" stroke="#2dd4bf"/>
+    <text x="535" y="252" text-anchor="middle" fill="#5eead4">Proof before paid</text>
+  </g>
+
+  <line x1="720" y1="180" x2="1010" y2="180" stroke="#2f81f7" stroke-width="2" stroke-dasharray="7 6">
+    <animate attributeName="stroke-dashoffset" from="0" to="-26" dur="1.2s" repeatCount="indefinite"/>
+  </line>
+
+  <g>
+    <g transform="translate(0,158)">
+      <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
+      <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
+      <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
+      <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
+      <animateMotion path="M720,0 L290,0" dur="3s" begin="0s" repeatCount="indefinite" calcMode="linear"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="3s" begin="0s" repeatCount="indefinite"/>
+    </g>
+    <g transform="translate(0,158)">
+      <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
+      <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
+      <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
+      <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
+      <animateMotion path="M720,0 L290,0" dur="3s" begin="1s" repeatCount="indefinite" calcMode="linear"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="3s" begin="1s" repeatCount="indefinite"/>
+    </g>
+    <g transform="translate(0,158)">
+      <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
+      <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
+      <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
+      <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
+      <animateMotion path="M720,0 L290,0" dur="3s" begin="2s" repeatCount="indefinite" calcMode="linear"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="3s" begin="2s" repeatCount="indefinite"/>
+    </g>
+  </g>
+
+  <circle cx="1070" cy="180" r="46" fill="none" stroke="#2dd4bf" stroke-width="2">
+    <animate attributeName="r" values="46;72" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.6;0" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="1070" cy="180" r="46" fill="url(#g)"/>
+  <path d="M1048 181 L1065 198 L1094 164" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1070" y="262" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="14" letter-spacing="2" fill="#8b949e">CONFIRMED CASH</text>
+</svg>
