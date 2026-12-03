@@ -66,7 +66,7 @@ flowchart LR
 - [ ] Tenant isolation tests
 - [ ] CSV import and aging engine
 - [ ] Promise tracker
-- [ ] Text agent (FR / AR / Darija) with approval flow
+- [ ] Text agent (FR / AR / EN / Darija) with approval flow
 - [ ] Bank statement import and matching
 - [ ] Super Admin console
 - [ ] Voice (after quality and compliance validation)
