@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" width="760" height="200" role="img" aria-label="YUGERTEN COLLECT logo">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f81f7"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f81f7"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+  <rect width="760" height="200" rx="24" fill="#0d1117"/>
+  <rect x="0.5" y="0.5" width="759" height="199" rx="23.5" fill="none" stroke="#30363d"/>
+  <g transform="translate(40,40)">
+    <rect width="120" height="120" rx="28" fill="url(#g)"/>
+    <g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M33 28 L60 58 L87 28"/>
+      <path d="M60 58 L60 82"/>
+    </g>
+    <circle cx="60" cy="96" r="9" fill="none" stroke="#fff" stroke-width="6"/>
+  </g>
+  <text x="195" y="96" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="54" font-weight="800" letter-spacing="3" fill="#ffffff">YUGERTEN</text>
+  <text x="197" y="140" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="32" font-weight="600" letter-spacing="12" fill="url(#t)">COLLECT</text>
+  <text x="197" y="168" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="14" letter-spacing="2" fill="#8b949e">AUTONOMOUS RECEIVABLES OPERATIONS</text>
+</svg>
