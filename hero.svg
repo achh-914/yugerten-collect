@@ -12,6 +12,7 @@
       <path d="M40 0 H0 V40" fill="none" stroke="#1b2330" stroke-width="1"/>
     </pattern>
   </defs>
+
   <rect width="1200" height="360" rx="20" fill="#0d1117"/>
   <rect width="1200" height="360" rx="20" fill="url(#grid)"/>
   <rect width="1200" height="360" rx="20" fill="url(#glow)"/>
@@ -29,35 +30,33 @@
     <text x="535" y="252" text-anchor="middle" fill="#5eead4">Proof before paid</text>
   </g>
 
-  <line x1="720" y1="180" x2="1010" y2="180" stroke="#2f81f7" stroke-width="2" stroke-dasharray="7 6">
-    <animate attributeName="stroke-dashoffset" from="0" to="-26" dur="1.2s" repeatCount="indefinite"/>
+  <line x1="640" y1="180" x2="1010" y2="180" stroke="#2f81f7" stroke-width="2" stroke-dasharray="7 6">
+    <animate attributeName="stroke-dashoffset" from="26" to="0" dur="1.2s" repeatCount="indefinite"/>
   </line>
 
-  <g>
-    <g transform="translate(0,158)">
-      <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
-      <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
-      <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
-      <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
-      <animateMotion path="M720,0 L290,0" dur="3s" begin="0s" repeatCount="indefinite" calcMode="linear"/>
-      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="3s" begin="0s" repeatCount="indefinite"/>
-    </g>
-    <g transform="translate(0,158)">
-      <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
-      <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
-      <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
-      <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
-      <animateMotion path="M720,0 L290,0" dur="3s" begin="1s" repeatCount="indefinite" calcMode="linear"/>
-      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="3s" begin="1s" repeatCount="indefinite"/>
-    </g>
-    <g transform="translate(0,158)">
-      <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
-      <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
-      <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
-      <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
-      <animateMotion path="M720,0 L290,0" dur="3s" begin="2s" repeatCount="indefinite" calcMode="linear"/>
-      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="3s" begin="2s" repeatCount="indefinite"/>
-    </g>
+  <g opacity="0" transform="translate(0,158)">
+    <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
+    <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
+    <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
+    <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
+    <animateMotion path="M660,0 L990,0" dur="3s" begin="0s" repeatCount="indefinite" calcMode="linear"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="3s" begin="0s" repeatCount="indefinite"/>
+  </g>
+  <g opacity="0" transform="translate(0,158)">
+    <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
+    <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
+    <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
+    <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
+    <animateMotion path="M660,0 L990,0" dur="3s" begin="1s" repeatCount="indefinite" calcMode="linear"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="3s" begin="1s" repeatCount="indefinite"/>
+  </g>
+  <g opacity="0" transform="translate(0,158)">
+    <rect width="34" height="44" rx="5" fill="#161b22" stroke="#2f81f7" stroke-width="1.5"/>
+    <rect x="7" y="9" width="20" height="3" rx="1.5" fill="#2f81f7"/>
+    <rect x="7" y="17" width="14" height="3" rx="1.5" fill="#484f58"/>
+    <rect x="7" y="25" width="17" height="3" rx="1.5" fill="#484f58"/>
+    <animateMotion path="M660,0 L990,0" dur="3s" begin="2s" repeatCount="indefinite" calcMode="linear"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="3s" begin="2s" repeatCount="indefinite"/>
   </g>
 
   <circle cx="1070" cy="180" r="46" fill="none" stroke="#2dd4bf" stroke-width="2">
