@@ -7,8 +7,7 @@
 ![Status](https://img.shields.io/badge/status-early%20development-orange?style=for-the-badge)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![CI](https://img.shields.io/github/actions/workflow/status/achh-914/yugerten-collect/ci.yml?style=for-the-badge&label=CI)
-
+![CI](https://github.com/achh-914/yugerten-collect/actions/workflows/ci.yml/badge.svg)
 **A product of YUGERTEN TECHNOLOGY**
 
 </div>
