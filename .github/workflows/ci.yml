@@ -24,8 +24,8 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql+psycopg://app_user:app_user_dev@localhost:5432/yugerten
-      DATABASE_ADMIN_URL: postgresql+psycopg://postgres:postgres@localhost:5432/yugerten
+DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/yugerten
+DATABASE_ADMIN_URL: postgresql+psycopg://postgres:postgres@localhost:5432/yugerten
 
     steps:
       - uses: actions/checkout@v4
