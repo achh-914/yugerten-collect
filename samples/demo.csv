@@ -1,0 +1,6 @@
+invoice_number,customer_name,issue_date,due_date,currency,gross_amount,open_balance
+F-2001,Atlas Distribution,2026-08-01,2026-09-01,MAD,"12 500,00","12 500,00"
+F-2002,Atlas Distribution,2026-10-01,2026-11-01,MAD,8000,8000
+F-2003,Sahara Services,2026-10-15,2026-11-15,MAD,6500,3000
+F-2004,Maroc Logistique,2026-11-20,2026-12-20,MAD,20000,20000
+F-2005,Maroc Logistique,2026-06-01,2026-07-01,MAD,4000,4000
