@@ -48,3 +48,10 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+
+      - name: Demo end-to-end
+        run: |
+          TENANT_ID=$(python -m scripts.create_tenant "Demo SARL" | grep TENANT_ID | cut -d= -f2)
+          echo "Tenant: $TENANT_ID"
+          python -m scripts.cli import "$TENANT_ID" samples/demo.csv
+          python -m scripts.cli aging "$TENANT_ID"
