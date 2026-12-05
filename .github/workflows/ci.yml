@@ -43,5 +43,8 @@ jobs:
           sudo apt-get update && sudo apt-get install -y postgresql-client
           PGPASSWORD=postgres psql -h localhost -U postgres -d yugerten -f scripts/init_db.sql
 
+      - name: Run migrations
+        run: alembic upgrade head
+
       - name: Run tests
         run: python -m pytest -v
