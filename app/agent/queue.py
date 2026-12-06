@@ -1,4 +1,3 @@
-cat > app/agent/queue.py << 'EOF'
 import uuid
 from dataclasses import dataclass
 from datetime import date
@@ -126,4 +125,3 @@ def pending_actions(s: Session):
                 FROM agent_actions
                 ORDER BY action_group, created_at DESC, id DESC""")
     ).all()
-EOF

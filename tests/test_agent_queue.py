@@ -1,4 +1,3 @@
-cat > tests/test_agent_queue.py << 'EOF'
 from datetime import date
 from decimal import Decimal
 
@@ -94,4 +93,3 @@ def test_audit_isolated_between_tenants(tenant_a, tenant_b):
         record_decision(s, tenant_a["invoice_id"], ex, res)
     with tenant_scope(tenant_b["tenant_id"]), tenant_session() as s:
         assert pending_actions(s) == []
-EOF

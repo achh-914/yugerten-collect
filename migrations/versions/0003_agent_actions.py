@@ -1,4 +1,3 @@
-cat > migrations/versions/0003_agent_actions.py << 'EOF'
 """agent_actions: append-only audit + approval queue
 
 Revision ID: 0003
@@ -54,4 +53,3 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute("DROP TABLE IF EXISTS agent_actions")
-EOF
