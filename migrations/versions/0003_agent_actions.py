@@ -49,6 +49,7 @@ def upgrade() -> None:
     """)
     # Append-only: INSERT et SELECT seulement. Jamais UPDATE/DELETE pour app_user.
     op.execute("GRANT SELECT, INSERT ON agent_actions TO app_user")
+    op.execute("REVOKE UPDATE, DELETE, TRUNCATE ON agent_actions FROM app_user")
 
 
 def downgrade() -> None:
