@@ -6,7 +6,6 @@ from fastapi import Header, HTTPException
 from sqlalchemy import text
 
 from app.core.db import SessionLocal
-from app.core.tenant_context import set_current_tenant
 
 
 def hash_token(token: str) -> str:
@@ -36,5 +35,4 @@ def require_tenant(authorization: str | None = Header(default=None)) -> UUID:
     tenant_id = lookup_tenant(authorization[7:])
     if tenant_id is None:
         raise HTTPException(status_code=401, detail="invalid token")
-    set_current_tenant(tenant_id)
     return tenant_id

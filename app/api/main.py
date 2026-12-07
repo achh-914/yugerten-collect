@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from app.api.auth import require_tenant
 from app.core.db import tenant_session
+from app.core.tenant_context import tenant_scope
 from app.invoices.aging import build_aging
 
 app = FastAPI(title="YUGERTEN COLLECT")
@@ -17,8 +18,8 @@ def health():
 
 
 @app.get("/aging")
-def aging(_tenant: UUID = Depends(require_tenant)):
-    with tenant_session() as s:
+def aging(tenant_id: UUID = Depends(require_tenant)):
+    with tenant_scope(tenant_id), tenant_session() as s:
         rows = s.execute(
             text("SELECT due_date, open_balance, currency FROM invoices")
         ).all()
