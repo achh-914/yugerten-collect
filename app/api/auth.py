@@ -20,7 +20,7 @@ def lookup_tenant(token: str) -> UUID | None:
     s = SessionLocal()
     try:
         row = s.execute(
-            text("SELECT tenant_id FROM api_tokens WHERE token_hash = :h AND revoked = false"),
+text("SELECT tenant_for_token(:h) AS tenant_id"),
             {"h": hash_token(token)},
         ).first()
         return row.tenant_id if row else None
