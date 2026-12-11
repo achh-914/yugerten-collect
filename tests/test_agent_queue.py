@@ -1,3 +1,4 @@
+
 from datetime import date
 from decimal import Decimal
 
@@ -93,3 +94,13 @@ def test_audit_isolated_between_tenants(tenant_a, tenant_b):
         record_decision(s, tenant_a["invoice_id"], ex, res)
     with tenant_scope(tenant_b["tenant_id"]), tenant_session() as s:
         assert pending_actions(s) == []
+
+
+def test_pending_actions_excludes_approved(tenant_a):
+    ex = _vague_promise()
+    res = evaluate(ex, Decimal("6500"), TODAY, Mandate())
+    with tenant_scope(tenant_a["tenant_id"]), tenant_session() as s:
+        done = record_decision(s, tenant_a["invoice_id"], ex, res)
+        waiting = record_decision(s, tenant_a["invoice_id"], ex, res)
+        transition(s, done.action_group, "approved", actor="user:daf")
+        assert [r.action_group for r in pending_actions(s)] == [waiting.action_group]
