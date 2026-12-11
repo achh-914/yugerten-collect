@@ -1,3 +1,4 @@
+
 import csv
 import io
 import re
@@ -59,6 +60,11 @@ def parse_amount(value: str) -> Decimal:
     s = value.strip().replace("\u00a0", "").replace(" ", "")
     if not s:
         raise ValueError("montant vide")
+    # "12,500" ou "12.500": milliers ou décimales ? On rejette au lieu de deviner.
+    if re.fullmatch(r"-?\d{1,3}[.,]\d{3}", s):
+        raise ValueError(
+            f"montant ambigu: '{value}' (écrire 12500, 12500.00 ou 12 500,00)"
+        )
     if "," in s and "." in s:
         # le dernier séparateur est le séparateur décimal
         if s.rfind(",") > s.rfind("."):
