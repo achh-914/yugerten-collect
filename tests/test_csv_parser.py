@@ -1,3 +1,4 @@
+
 from datetime import date
 from decimal import Decimal
 
@@ -76,3 +77,9 @@ def test_semicolon_delimiter():
 
 def test_normalize_name():
     assert normalize_name("  Société   ALPHA ") == "société alpha"
+
+
+@pytest.mark.parametrize("value", ["12,500", "12.500", "-1,000"])
+def test_ambiguous_amount_is_rejected(value):
+    with pytest.raises(ValueError, match="ambigu"):
+        parse_amount(value)

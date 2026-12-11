@@ -1,3 +1,4 @@
+
 import hashlib
 import secrets
 from uuid import UUID
@@ -20,7 +21,7 @@ def lookup_tenant(token: str) -> UUID | None:
     s = SessionLocal()
     try:
         row = s.execute(
-text("SELECT tenant_for_token(:h) AS tenant_id"),
+            text("SELECT tenant_for_token(:h) AS tenant_id"),
             {"h": hash_token(token)},
         ).first()
         return row.tenant_id if row else None

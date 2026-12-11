@@ -1,3 +1,4 @@
+
 import uuid
 from dataclasses import dataclass
 from datetime import date
@@ -120,8 +121,12 @@ def _insert(s, tenant_id, invoice_id, group, status, ex: Extraction,
 def pending_actions(s: Session):
     """Dernier état de chaque groupe, filtré sur 'pending' (file d'approbation)."""
     return s.execute(
-        text("""SELECT DISTINCT ON (action_group) action_group, invoice_id, status,
-                       intent, amount, promised_date, reasons, source_text, created_at
-                FROM agent_actions
-                ORDER BY action_group, created_at DESC, id DESC""")
+        text("""SELECT * FROM (
+                    SELECT DISTINCT ON (action_group) action_group, invoice_id, status,
+                           intent, amount, promised_date, reasons, source_text, created_at
+                    FROM agent_actions
+                    ORDER BY action_group, created_at DESC, id DESC
+                ) AS latest
+                WHERE status = 'pending'
+                ORDER BY created_at""")
     ).all()
