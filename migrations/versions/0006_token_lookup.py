@@ -1,3 +1,4 @@
+
 """token lookup via SECURITY DEFINER function"""
 from alembic import op
 
