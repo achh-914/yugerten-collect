@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.agent.llm import LLM
 from app.agent.policy import Mandate, evaluate
 from app.agent.queue import record_decision
-from app.agent.schemas import Decision, Intent
+from app.agent.schemas import Decision, Intent, PolicyResult
 from app.core.tenant_context import get_current_tenant
 
 
@@ -62,23 +62,32 @@ def handle_message(
         raise RuntimeError("No tenant in context")
     mandate = mandate or Mandate()
 
-    # 1. Kill switch: désactivé par défaut => rien ne se passe
-    if not outbound_enabled(s):
-        return Outcome("halted", reason="kill switch: traitement désactivé pour ce tenant")
-
-    # 2. Pause active sur la facture => on ne traite pas automatiquement
-    holds = active_holds(s, invoice_id)
-    if holds:
-        return Outcome("halted", reason=f"facture en pause: {', '.join(holds)}")
-
     inv = s.execute(
         text("SELECT open_balance FROM invoices WHERE id = :i"), {"i": invoice_id}
     ).first()
     if inv is None:
         raise LookupError("facture introuvable")
 
-    # 3. LLM comprend, la policy décide
+    # 1. Le LLM comprend (toujours: aucun message ne doit être perdu)
     ex = llm.extract(message, today)
+    stop_rule = ex.intent in (Intent.DISPUTE, Intent.STOP_CONTACT)
+
+    # 2. Kill switch ou pause: pas d'automatisation, mais on trace pour un humain.
+    # Les règles d'arrêt (litige, stop) s'appliquent quand même.
+    halt_reason = ""
+    if not outbound_enabled(s):
+        halt_reason = "kill switch: traitement désactivé pour ce tenant"
+    else:
+        holds = active_holds(s, invoice_id)
+        if holds:
+            halt_reason = f"facture en pause: {', '.join(holds)}"
+    if halt_reason and not stop_rule:
+        queued = record_decision(
+            s, invoice_id, ex, PolicyResult(Decision.ESCALATE, (halt_reason,))
+        )
+        return Outcome("halted", action_group=queued.action_group, reason=halt_reason)
+
+    # 3. La policy décide
     result = evaluate(ex, inv.open_balance, today, mandate)
     queued = record_decision(s, invoice_id, ex, result)
 
