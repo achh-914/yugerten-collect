@@ -1,0 +1,13 @@
+.venv
+.git
+.github
+.env
+.env.*
+__pycache__
+*.pyc
+.pytest_cache
+assets
+tests
+samples
+revue_factures.csv
+backups

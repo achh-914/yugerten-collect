@@ -56,24 +56,52 @@ def parse_date(value: str) -> date:
 
 
 def parse_amount(value: str) -> Decimal:
-    s = value.strip().replace("\u00a0", "").replace(" ", "")
+    """Montant -> Decimal à 2 décimales. Refuse tout ce qui est ambigu:
+    mieux vaut rejeter la ligne qu'enregistrer un montant faux.
+
+    Acceptés: 1500.50 | 1 500,50 | 1,500.50 | 1.500,50 | 1,234,567 | 6500
+    Refusés:  12,500 et 12.500 (millier ou décimale ?), 12.505 (3 décimales)
+    """
+    s = value.strip().replace("\u00a0", "").replace("\u202f", "").replace(" ", "")
     if not s:
         raise ValueError("montant vide")
+
     if "," in s and "." in s:
         # le dernier séparateur est le séparateur décimal
         if s.rfind(",") > s.rfind("."):
             s = s.replace(".", "").replace(",", ".")
         else:
             s = s.replace(",", "")
-    elif "," in s:
-        s = s.replace(",", ".")
+    elif "," in s or "." in s:
+        sep = "," if "," in s else "."
+        parts = s.split(sep)
+        if len(parts) > 2:
+            # 1,234,567 / 1.234.567: séparateurs de milliers uniquement
+            head = parts[0].lstrip("+-")
+            if 1 <= len(head) <= 3 and all(len(p) == 3 for p in parts[1:]):
+                s = "".join(parts)
+            else:
+                raise ValueError(f"montant invalide: '{value}'")
+        else:
+            decimals = len(parts[1])
+            if decimals == 0:
+                raise ValueError(f"montant invalide: '{value}'")
+            if decimals == 3:
+                raise ValueError(
+                    f"montant ambigu: '{value}' (millier ou décimale ?). "
+                    f"Écrivez les décimales, par ex. 12500.00 ou 12.500,00")
+            s = parts[0] + "." + parts[1]
+
     try:
         amount = Decimal(s)
     except InvalidOperation:
         raise ValueError(f"montant invalide: '{value}'")
     if not amount.is_finite():
         raise ValueError(f"montant invalide: '{value}'")
-    return amount.quantize(Decimal("0.01"))
+    exact = amount.quantize(Decimal("0.01"))
+    if amount != exact:
+        raise ValueError(f"montant avec plus de 2 décimales: '{value}'")
+    return exact
 
 
 def parse_csv(content: str) -> ParseResult:
