@@ -23,4 +23,3 @@ psycopg[binary]>=3.2,<4
 pydantic-settings>=2.6,<3
 httpx>=0.28,<1
 pypdf>=5,<7
-pypdf>=5,<7
