@@ -13,6 +13,8 @@ from app.core.config import settings
 
 COOKIE_NAME = "yc_session"
 MIN_SECRET_LENGTH = 32
+# valeurs copiées telles quelles depuis .env.prod.example: refusées
+PLACEHOLDER_PREFIXES = ("generer-", "changez-")
 
 
 def _key() -> bytes:
@@ -20,6 +22,8 @@ def _key() -> bytes:
     if not key or len(key) < MIN_SECRET_LENGTH:
         raise RuntimeError(
             f"SECRET_KEY manquant ou trop court (minimum {MIN_SECRET_LENGTH} caractères)")
+    if key.lower().startswith(PLACEHOLDER_PREFIXES):
+        raise RuntimeError("SECRET_KEY est la valeur d'exemple: générez-en une vraie")
     return key.encode()
 
 
