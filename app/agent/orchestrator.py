@@ -12,6 +12,12 @@ from app.agent.queue import record_decision
 from app.agent.schemas import Decision, Intent, PolicyResult
 from app.core.tenant_context import get_current_tenant
 
+CHANNELS = ("all", "email", "sms", "voice", "portal")
+
+# Ces intentions sont TOUJOURS enregistrées: ce sont des droits du débiteur,
+# pas des actions de l'agent. Le kill switch coupe l'envoi, pas l'écoute.
+SAFETY_INTENTS = frozenset({Intent.DISPUTE, Intent.STOP_CONTACT})
+
 
 @dataclass(frozen=True)
 class Outcome:
@@ -20,6 +26,12 @@ class Outcome:
     action_group: uuid.UUID | None = None
     promise_id: uuid.UUID | None = None
     hold_kind: str | None = None
+    reason: str = ""
+
+
+@dataclass(frozen=True)
+class ContactDecision:
+    allowed: bool
     reason: str = ""
 
 
@@ -39,12 +51,61 @@ def active_holds(s: Session, invoice_id: uuid.UUID) -> list[str]:
     return [r.kind for r in rows if r.event == "placed"]
 
 
-def _place_hold(s: Session, tenant_id, invoice_id, kind: str, reason: str) -> None:
+def active_customer_blocks(s: Session, customer_id: uuid.UUID) -> set[str]:
+    """Canaux sur lesquels le client a demandé l'arrêt du contact."""
+    rows = s.execute(
+        text("""SELECT DISTINCT ON (channel) channel, event
+                FROM customer_holds WHERE customer_id = :c
+                ORDER BY channel, created_at DESC, id DESC"""),
+        {"c": customer_id},
+    ).all()
+    return {r.channel for r in rows if r.event == "placed"}
+
+
+def _invoice(s: Session, invoice_id: uuid.UUID):
+    row = s.execute(
+        text("SELECT open_balance, customer_id FROM invoices WHERE id = :i"),
+        {"i": invoice_id},
+    ).first()
+    if row is None:
+        raise LookupError("facture introuvable")
+    return row
+
+
+def can_contact(s: Session, invoice_id: uuid.UUID, channel: str = "all") -> ContactDecision:
+    """LA porte unique avant tout envoi ou traitement automatique.
+
+    Tout futur adaptateur de canal (email, SMS, voix) DOIT passer ici.
+    """
+    if channel not in CHANNELS:
+        raise ValueError(f"canal inconnu: {channel}")
+    if not outbound_enabled(s):
+        return ContactDecision(False, "kill switch: traitement désactivé pour ce tenant")
+    inv = _invoice(s, invoice_id)
+    holds = active_holds(s, invoice_id)
+    if holds:
+        return ContactDecision(False, f"facture en pause: {', '.join(holds)}")
+    blocked = active_customer_blocks(s, inv.customer_id)
+    if "all" in blocked or channel in blocked or (channel == "all" and blocked):
+        return ContactDecision(False, f"contact interdit par le client ({', '.join(sorted(blocked))})")
+    return ContactDecision(True)
+
+
+def _place_invoice_hold(s: Session, tenant_id, invoice_id, kind: str, reason: str) -> None:
     s.execute(
         text("""INSERT INTO invoice_holds
                 (id, tenant_id, invoice_id, kind, event, reason, actor)
                 VALUES (:i, :t, :inv, :k, 'placed', :r, 'agent')"""),
         {"i": uuid.uuid4(), "t": tenant_id, "inv": invoice_id, "k": kind, "r": reason},
+    )
+
+
+def _place_customer_hold(s: Session, tenant_id, customer_id, channel: str, reason: str) -> None:
+    s.execute(
+        text("""INSERT INTO customer_holds
+                (id, tenant_id, customer_id, channel, kind, event, reason, actor)
+                VALUES (:i, :t, :c, :ch, 'stop_contact', 'placed', :r, 'agent')"""),
+        {"i": uuid.uuid4(), "t": tenant_id, "c": customer_id, "ch": channel, "r": reason},
     )
 
 
@@ -55,50 +116,52 @@ def handle_message(
     message: str,
     today: date,
     mandate: Mandate | None = None,
+    channel: str = "all",
 ) -> Outcome:
-    """Traite un message entrant. N'ENVOIE RIEN: retourne ce qui doit être fait."""
+    """Traite un message entrant. N'ENVOIE RIEN: retourne ce qui doit être fait.
+
+    `channel` = canal concerné par une éventuelle demande d'arrêt du contact
+    ("all" par défaut: le plus protecteur pour le débiteur).
+    """
     tenant_id = get_current_tenant()
     if tenant_id is None:
         raise RuntimeError("No tenant in context")
+    if channel not in CHANNELS:
+        raise ValueError(f"canal inconnu: {channel}")
     mandate = mandate or Mandate()
 
-    inv = s.execute(
-        text("SELECT open_balance FROM invoices WHERE id = :i"), {"i": invoice_id}
-    ).first()
-    if inv is None:
-        raise LookupError("facture introuvable")
+    inv = _invoice(s, invoice_id)  # LookupError si absente ou d'un autre tenant (RLS)
 
-    # 1. Le LLM comprend (toujours: aucun message ne doit être perdu)
+    # 1. Comprendre d'abord (le LLM ne décide rien, n'envoie rien)
     ex = llm.extract(message, today)
-    stop_rule = ex.intent in (Intent.DISPUTE, Intent.STOP_CONTACT)
 
-    # 2. Kill switch ou pause: pas d'automatisation, mais on trace pour un humain.
-    # Les règles d'arrêt (litige, stop) s'appliquent quand même.
-    halt_reason = ""
-    if not outbound_enabled(s):
-        halt_reason = "kill switch: traitement désactivé pour ce tenant"
-    else:
-        holds = active_holds(s, invoice_id)
-        if holds:
-            halt_reason = f"facture en pause: {', '.join(holds)}"
-    if halt_reason and not stop_rule:
-        queued = record_decision(
-            s, invoice_id, ex, PolicyResult(Decision.ESCALATE, (halt_reason,))
-        )
-        return Outcome("halted", action_group=queued.action_group, reason=halt_reason)
+    # 2. Les droits du débiteur passent TOUJOURS; le reste est soumis à la porte unique
+    if ex.intent not in SAFETY_INTENTS:
+        gate = can_contact(s, invoice_id, channel)
+        if not gate.allowed:
+            # Aucune automatisation, mais le message n'est jamais perdu: un humain le verra
+            queued = record_decision(
+                s, invoice_id, ex, PolicyResult(Decision.ESCALATE, (gate.reason,)),
+                mandate_version=mandate.version,
+            )
+            return Outcome("halted", action_group=queued.action_group, reason=gate.reason)
 
-    # 3. La policy décide
+    # 3. La policy décide, l'audit enregistre
     result = evaluate(ex, inv.open_balance, today, mandate)
-    queued = record_decision(s, invoice_id, ex, result)
+    queued = record_decision(s, invoice_id, ex, result, mandate_version=mandate.version)
 
-    # 4. Effets déterministes
+    # 4. Effets déterministes (sans doublon de hold)
     hold_kind = None
+    reason = "; ".join(result.reasons)
     if ex.intent == Intent.DISPUTE:
         hold_kind = "dispute"
+        if "dispute" not in active_holds(s, invoice_id):
+            _place_invoice_hold(s, tenant_id, invoice_id, "dispute", reason)
     elif ex.intent == Intent.STOP_CONTACT:
         hold_kind = "stop_contact"
-    if hold_kind:
-        _place_hold(s, tenant_id, invoice_id, hold_kind, "; ".join(result.reasons))
+        blocked = active_customer_blocks(s, inv.customer_id)
+        if "all" not in blocked and channel not in blocked:
+            _place_customer_hold(s, tenant_id, inv.customer_id, channel, reason)
 
     promise_id = None
     if (
@@ -127,5 +190,5 @@ def handle_message(
         action_group=queued.action_group,
         promise_id=promise_id,
         hold_kind=hold_kind,
-        reason="; ".join(result.reasons),
+        reason=reason,
     )

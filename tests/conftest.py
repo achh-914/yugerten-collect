@@ -62,3 +62,32 @@ def tenant_a(admin_engine):
 @pytest.fixture
 def tenant_b(admin_engine):
     return _make_tenant(admin_engine, "B")
+
+
+@pytest.fixture
+def enable_outbound(admin_engine):
+    """Le kill switch ne se change JAMAIS depuis app_user: seul l'admin l'active."""
+    def _enable(tenant: dict, enabled: bool = True) -> None:
+        with admin_engine.begin() as conn:
+            conn.execute(
+                text("""INSERT INTO tenant_controls (tenant_id, outbound_enabled)
+                        VALUES (:t, :e)
+                        ON CONFLICT (tenant_id) DO UPDATE SET outbound_enabled = :e"""),
+                {"t": tenant["tenant_id"], "e": enabled},
+            )
+    return _enable
+
+
+@pytest.fixture
+def second_invoice(admin_engine, tenant_a):
+    """2e facture du MEME client que tenant_a."""
+    inv_id = uuid.uuid4()
+    with admin_engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO invoices (id, tenant_id, invoice_number, customer_id, currency,
+                    gross_amount, open_balance, issue_date, due_date, status)
+                    VALUES (:i, :t, 'F-A-002', :c, 'MAD', 3000, 3000, :d1, :d2, 'validated')"""),
+            {"i": inv_id, "t": tenant_a["tenant_id"], "c": tenant_a["customer_id"],
+             "d1": date(2026, 10, 5), "d2": date(2026, 11, 30)},
+        )
+    return inv_id

@@ -1,0 +1,62 @@
+# Production: base + migrations + API + HTTPS automatique (Caddy).
+# Usage: voir DEPLOY.md
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD}
+      POSTGRES_DB: yugerten
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?définir APP_USER_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-app-user.sh:/docker-entrypoint-initdb.d/init-app-user.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d yugerten"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # volontairement AUCUN port publié: la base n'est joignable que par l'API
+
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://app_user:${APP_USER_PASSWORD}@db:5432/yugerten
+      DATABASE_ADMIN_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db:5432/yugerten
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://app_user:${APP_USER_PASSWORD}@db:5432/yugerten
+      # l'API n'a besoin que d'app_user; l'URL admin ne sert qu'aux migrations
+      DATABASE_ADMIN_URL: postgresql+psycopg://app_user:${APP_USER_PASSWORD}@db:5432/yugerten
+      SECRET_KEY: ${SECRET_KEY:?définir SECRET_KEY}
+      COOKIE_SECURE: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?définir DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  caddy_data:

@@ -44,11 +44,7 @@ def test_cannot_hold_other_tenant_invoice(tenant_a, tenant_b):
             )
 
 
-def test_tenant_controls_isolated(tenant_a, tenant_b):
-    with tenant_scope(tenant_a["tenant_id"]), tenant_session() as s:
-        s.execute(
-            text("INSERT INTO tenant_controls (tenant_id, outbound_enabled) VALUES (:t, true)"),
-            {"t": tenant_a["tenant_id"]},
-        )
+def test_tenant_controls_isolated(tenant_a, tenant_b, enable_outbound):
+    enable_outbound(tenant_a)
     with tenant_scope(tenant_b["tenant_id"]), tenant_session() as s:
         assert s.execute(text("SELECT * FROM tenant_controls")).all() == []
