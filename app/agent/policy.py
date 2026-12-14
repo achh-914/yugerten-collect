@@ -11,6 +11,7 @@ class Mandate:
     max_days_ahead: int = 30
     min_partial_ratio: Decimal = Decimal("0.30")
     allow_discount: bool = False
+    version: str = "v1"  # tracée dans chaque ligne d'audit
 
 
 def evaluate(

@@ -9,8 +9,6 @@ from sqlalchemy.orm import Session
 from app.agent.schemas import Decision, Extraction, PolicyResult
 from app.core.tenant_context import get_current_tenant
 
-MANDATE_VERSION = "v1"
-
 # Statut initial selon la décision de la policy
 _INITIAL_STATUS = {
     Decision.AUTO: "proposed",
@@ -46,13 +44,14 @@ def record_decision(
     ex: Extraction,
     result: PolicyResult,
     actor: str = "agent",
+    mandate_version: str = "v1",
 ) -> QueuedAction:
     tenant_id = get_current_tenant()
     if tenant_id is None:
         raise RuntimeError("No tenant in context")
     group = uuid.uuid4()
     status = _INITIAL_STATUS[result.decision]
-    _insert(s, tenant_id, invoice_id, group, status, ex, result, actor)
+    _insert(s, tenant_id, invoice_id, group, status, ex, result, actor, mandate_version)
     return QueuedAction(group, status)
 
 
@@ -68,7 +67,7 @@ def transition(
         raise RuntimeError("No tenant in context")
     last = s.execute(
         text("""SELECT invoice_id, status, decision, intent, language, confidence,
-                       amount, promised_date, source_text, reasons
+                       amount, promised_date, source_text, reasons, mandate_version
                 FROM agent_actions WHERE action_group = :g
                 ORDER BY created_at DESC, id DESC LIMIT 1"""),
         {"g": action_group},
@@ -92,14 +91,14 @@ def transition(
             "st": new_status, "dec": last.decision, "intent": last.intent,
             "lang": last.language, "conf": last.confidence, "amt": last.amount,
             "pd": last.promised_date, "src": last.source_text, "rs": last.reasons,
-            "mv": MANDATE_VERSION, "actor": actor,
+            "mv": last.mandate_version, "actor": actor,  # la version d'origine est conservée
         },
     )
     return QueuedAction(action_group, new_status)
 
 
 def _insert(s, tenant_id, invoice_id, group, status, ex: Extraction,
-            result: PolicyResult, actor: str) -> None:
+            result: PolicyResult, actor: str, mandate_version: str) -> None:
     s.execute(
         text("""INSERT INTO agent_actions
                 (id, tenant_id, invoice_id, action_group, status, decision, intent,
@@ -112,16 +111,18 @@ def _insert(s, tenant_id, invoice_id, group, status, ex: Extraction,
             "st": status, "dec": result.decision.value, "intent": ex.intent.value,
             "lang": ex.language, "conf": Decimal(str(ex.confidence)).quantize(Decimal("0.01")),
             "amt": ex.amount, "pd": ex.promised_date, "src": ex.source_text,
-            "rs": " | ".join(result.reasons), "mv": MANDATE_VERSION, "actor": actor,
+            "rs": " | ".join(result.reasons), "mv": mandate_version, "actor": actor,
         },
     )
 
 
 def pending_actions(s: Session):
-    """Dernier état de chaque groupe, filtré sur 'pending' (file d'approbation)."""
+    """File d'approbation: groupes dont le DERNIER état est 'pending'."""
     return s.execute(
-        text("""SELECT DISTINCT ON (action_group) action_group, invoice_id, status,
-                       intent, amount, promised_date, reasons, source_text, created_at
-                FROM agent_actions
-                ORDER BY action_group, created_at DESC, id DESC""")
+        text("""SELECT * FROM (
+                    SELECT DISTINCT ON (action_group) action_group, invoice_id, status,
+                           intent, amount, promised_date, reasons, source_text, created_at
+                    FROM agent_actions
+                    ORDER BY action_group, created_at DESC, id DESC
+                ) last WHERE status = 'pending' ORDER BY created_at""")
     ).all()
