@@ -28,5 +28,7 @@ def test_nonce_changes_on_every_response():
 def test_page_never_injects_untrusted_text_as_html():
     page = Path(__file__).resolve().parents[1] / "app" / "api" / "ui.html"
     html = page.read_text(encoding="utf-8")
+    # on ignore les lignes de commentaire: seul le code compte
+    code = re.sub(r"^\s*//.*$", "", html, flags=re.M)
     for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
-        assert banned not in html
+        assert banned not in code
