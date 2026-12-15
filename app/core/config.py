@@ -16,5 +16,11 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     session_hours: int = 12
 
+    # LLM (API compatible OpenAI). Clé: JAMAIS dans Git, seulement dans .env
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_api_key: str | None = None
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_timeout: float = 20.0
+
 
 settings = Settings()
