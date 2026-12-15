@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YUGERTEN COLLECT - Approbations</title>
+<style nonce="__NONCE__">
+  [hidden] { display: none !important; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1b1f24; }
+  header { display: flex; justify-content: space-between; align-items: center;
+           padding: 12px 16px; background: #fff; border-bottom: 1px solid #dde1e6; }
+  header strong { font-size: 16px; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 8px 0 16px; }
+  .card { background: #fff; border: 1px solid #dde1e6; border-radius: 12px;
+          padding: 14px; margin-bottom: 12px; }
+  .intent { font-weight: 700; text-transform: uppercase; font-size: 13px; color: #44546a; }
+  .meta { margin: 6px 0; font-size: 15px; }
+  .quote { margin: 8px 0; padding: 8px 12px; background: #f0f2f5; border-radius: 8px; font-size: 15px; }
+  .why { font-size: 13px; color: #5b6570; margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; }
+  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #c3c9d0;
+           background: #fff; cursor: pointer; }
+  button.ok { background: #1a7f4b; border-color: #1a7f4b; color: #fff; flex: 1; }
+  button.no { background: #fff; border-color: #b42318; color: #b42318; flex: 1; }
+  button:disabled { opacity: .5; }
+  input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0 12px;
+          border: 1px solid #c3c9d0; border-radius: 8px; }
+  .msg { color: #b42318; font-size: 14px; min-height: 18px; margin-bottom: 8px; }
+  .empty { color: #5b6570; text-align: center; padding: 32px 0; }
+</style>
+</head>
+<body>
+<header>
+  <strong>YUGERTEN COLLECT</strong>
+  <span><span id="who"></span> <button id="logout" hidden>Sortir</button></span>
+</header>
+<main>
+  <section id="login" hidden>
+    <h1>Connexion</h1>
+    <form id="login-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <div id="login-msg" class="msg"></div>
+      <button class="ok" type="submit">Se connecter</button>
+    </form>
+  </section>
+
+  <section id="queue" hidden>
+    <h1>Actions à approuver</h1>
+    <div id="queue-msg" class="msg"></div>
+    <div id="list"></div>
+    <div id="empty" class="empty" hidden>Rien à approuver pour le moment.</div>
+  </section>
+</main>
+
+<script nonce="__NONCE__">
+  const $ = (id) => document.getElementById(id);
+
+  // On construit TOUJOURS avec textContent, jamais innerHTML:
+  // le texte du débiteur est une entrée non fiable.
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function api(path, opts) {
+    return fetch(path, Object.assign(
+      { credentials: "same-origin", headers: { "Content-Type": "application/json" } },
+      opts || {}));
+  }
+
+  function show(which) {
+    $("login").hidden = which !== "login";
+    $("queue").hidden = which !== "queue";
+    $("logout").hidden = which !== "queue";
+    if (which === "login") $("who").textContent = "";
+  }
+
+  function card(it) {
+    const c = el("div", "card");
+    c.appendChild(el("div", "intent", it.intent));
+
+    const meta = [];
+    if (it.amount) meta.push("Montant : " + it.amount);
+    if (it.promised_date) meta.push("Date : " + it.promised_date);
+    if (meta.length) c.appendChild(el("div", "meta", meta.join("  ·  ")));
+
+    const q = el("blockquote", "quote", it.source_text);
+    q.dir = "auto"; // darija / arabe: lecture de droite à gauche
+    c.appendChild(q);
+
+    c.appendChild(el("div", "why", "En attente car : " + it.reasons));
+
+    const row = el("div", "row");
+    const ok = el("button", "ok", "Approuver");
+    const no = el("button", "no", "Rejeter");
+    ok.onclick = () => decide(it.action_group, "approve", [ok, no]);
+    no.onclick = () => decide(it.action_group, "reject", [ok, no]);
+    row.appendChild(ok);
+    row.appendChild(no);
+    c.appendChild(row);
+    return c;
+  }
+
+  async function loadQueue() {
+    const r = await api("/approvals");
+    if (r.status === 401) { show("login"); return; }
+    const items = await r.json();
+    const box = $("list");
+    box.replaceChildren();
+    for (const it of items) box.appendChild(card(it));
+    $("empty").hidden = items.length > 0;
+  }
+
+  async function decide(group, action, buttons) {
+    buttons.forEach((b) => { b.disabled = true; });
+    const r = await api("/approvals/" + group + "/" + action, { method: "POST" });
+    if (r.status === 401) { show("login"); return; }
+    $("queue-msg").textContent =
+      r.ok ? "" : (r.status === 409 ? "Déjà traité." : "Action introuvable.");
+    await loadQueue();
+  }
+
+  async function start() {
+    const me = await api("/auth/me");
+    if (!me.ok) { show("login"); return; }
+    const u = await me.json();
+    $("who").textContent = u.email;
+    show("queue");
+    await loadQueue();
+  }
+
+  $("login-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const r = await api("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+    });
+    if (r.ok) {
+      $("password").value = "";
+      $("login-msg").textContent = "";
+      await start();
+      return;
+    }
+    $("login-msg").textContent = r.status === 429
+      ? "Trop de tentatives. Réessayez plus tard."
+      : "Email ou mot de passe incorrect.";
+  });
+
+  $("logout").addEventListener("click", async () => {
+    await api("/auth/logout", { method: "POST" });
+    show("login");
+  });
+
+  start();
+</script>
+</body>
+</html>
