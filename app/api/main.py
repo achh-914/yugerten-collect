@@ -7,12 +7,16 @@ from sqlalchemy import text
 from app.api.approvals import router as approvals_router
 from app.api.auth import require_tenant
 from app.api.auth_routes import router as auth_router
+from app.api.ui import router as ui_router
+from app.api.outbox import router as outbox_router
 from app.core.db import tenant_session
 from app.core.tenant_context import tenant_scope
 from app.invoices.aging import build_aging
 
 app = FastAPI(title="YUGERTEN COLLECT")
 app.include_router(auth_router)
+app.include_router(ui_router)
+app.include_router(outbox_router)
 app.include_router(approvals_router)
 
 
