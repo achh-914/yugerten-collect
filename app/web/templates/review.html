@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Revue · YUGERTEN COLLECT{% endblock %}
+{% block body %}
+<h1>Revue avant enregistrement</h1>
+
+<div class="kpis">
+  <div class="kpi"><span>Prêtes à enregistrer</span><b>{{ ok_rows|length }}</b></div>
+  <div class="kpi"><span>dont nouvelles</span><b>{{ new_count }}</b></div>
+  <div class="kpi"><span>dont mises à jour</span><b>{{ update_count }}</b></div>
+  <div class="kpi"><span>À vérifier (non enregistrées)</span><b>{{ analysis.flagged|length + analysis.csv_errors|length + analysis.refused|length }}</b></div>
+</div>
+
+{% if ok_rows %}
+<div class="card">
+  <h2>Factures sans problème détecté</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Fichier</th><th>N°</th><th>Client</th><th>Échéance</th><th class="n">Montant</th><th class="n">Reste dû</th><th>Effet</th></tr></thead>
+    <tbody>
+    {% for sr, prev in ok_rows %}
+      <tr>
+        <td class="code">{{ sr.source }}</td><td>{{ sr.row.invoice_number }}</td><td>{{ sr.row.customer_name }}</td>
+        <td>{{ sr.row.due_date|fr_date }}</td>
+        <td class="n">{{ sr.row.gross_amount|money }} {{ sr.row.currency }}</td>
+        <td class="n"><b>{{ sr.row.open_balance|money }}</b> {{ sr.row.currency }}</td>
+        <td>{% if prev %}<span class="badge b-warn">mise à jour</span>
+            <div class="small mute">reste dû actuel : {{ prev[0]|money }} {{ prev[1] }}</div>
+            {% else %}<span class="badge b-ok">nouvelle</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" action="/app/import/confirm">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="blob" value="{{ blob }}">
+    <p><button class="btn" type="submit">Confirmer et enregistrer {{ ok_rows|length }} facture(s)</button>
+       <a class="btn ghost" href="/app/import">Annuler</a></p>
+  </form>
+  {% if update_count %}<p class="small mute">Une « mise à jour » remplace le client, les dates et les montants de la facture déjà enregistrée sous le même numéro.</p>{% endif %}
+</div>
+{% else %}
+<div class="card"><p>Aucune facture ne peut être enregistrée dans cet envoi.</p><a class="btn ghost" href="/app/import">Réessayer</a></div>
+{% endif %}
+
+{% if analysis.flagged %}
+<div class="card">
+  <h2>Factures mises de côté (à corriger à la source)</h2>
+  {% for f in analysis.flagged %}
+  <p><b>{{ f.source }}</b>{% if f.number %} · {{ f.number }}{% endif %}
+  <ul class="plain">{% for code, msg in f.issues %}<li>{{ msg }} <span class="code">[{{ code }}]</span></li>{% endfor %}</ul></p>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if analysis.csv_errors %}
+<div class="card">
+  <h2>Lignes CSV rejetées</h2>
+  <ul class="plain">{% for src, line, reason in analysis.csv_errors %}<li><span class="code">{{ src }}</span> ligne {{ line }} : {{ reason }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if analysis.refused %}
+<div class="card">
+  <h2>Fichiers refusés</h2>
+  <ul class="plain">{% for src, reason in analysis.refused %}<li><b>{{ src }}</b> : {{ reason }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Importer · YUGERTEN COLLECT{% endblock %}
+{% block body %}
+<h1>Importer des factures</h1>
+<div class="card">
+  <p>Envoyez vos factures <b>PDF</b> (texte sélectionnable) ou un fichier <b>CSV</b>. Vous verrez d'abord un écran de revue : <b>rien n'est enregistré avant votre confirmation</b>, et toute facture douteuse est mise de côté avec la raison.</p>
+  <form method="post" action="/app/import" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="files">Fichiers (jusqu'à {{ max_files }}, {{ max_mb }} Mo chacun)</label>
+    <input id="files" name="files" type="file" accept=".pdf,.csv,application/pdf,text/csv" multiple required>
+    <p><button class="btn" type="submit">Analyser</button></p>
+  </form>
+  <p class="mute small">Les PDF scannés (images) ne sont pas encore lus : ils seront signalés. Colonnes CSV attendues : invoice_number, customer_name, currency, gross_amount, open_balance, issue_date, due_date.</p>
+</div>
+{% endblock %}

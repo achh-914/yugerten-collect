@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord · YUGERTEN COLLECT{% endblock %}
+{% block body %}
+<h1>Tableau de bord <span class="mute small">au {{ today|fr_date }}</span></h1>
+
+{% if flash_created or flash_updated %}
+<div class="flash">Import terminé : {{ flash_created }} facture(s) créée(s), {{ flash_updated }} mise(s) à jour.</div>
+{% endif %}
+
+{% if empty %}
+<div class="card">
+  <h2>Aucune facture pour l'instant</h2>
+  <p>Commencez par importer vos factures (PDF ou CSV). Vous verrez d'abord un écran de revue : rien n'est enregistré avant votre confirmation.</p>
+  <a class="btn" href="/app/import">Importer des factures</a>
+</div>
+{% else %}
+
+<div class="kpis">
+  {% for cur, b in report.totals.items() %}
+  {% set due = b['0-30'] + b['31-60'] + b['61-90'] + b['90+'] %}
+  <div class="kpi"><span>Encours {{ cur }}</span><b>{{ (due + b['not_due'])|money }}</b></div>
+  <div class="kpi"><span>dont en retard {{ cur }}</span><b>{{ due|money }}</b></div>
+  {% endfor %}
+  <div class="kpi"><span>Factures en retard</span><b>{{ overdue_count }}</b></div>
+  {% if held_count %}<div class="kpi"><span>En pause (litige, opposition…)</span><b>{{ held_count }}</b></div>{% endif %}
+</div>
+
+<div class="card">
+  <h2>À relancer aujourd'hui</h2>
+  {% if chases %}
+  <p class="mute small">Classés par ancienneté puis par montant. Sont exclus : les factures en pause et celles couvertes par une promesse confirmée.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Client</th><th class="n">Factures</th><th class="n">Montant dû</th><th class="n">Retard max</th><th>Tranche</th></tr></thead>
+    <tbody>
+    {% for c in chases %}
+      <tr>
+        <td>{{ c.customer_name }}
+          <div class="code">{{ c.numbers|join(', ') }}</div>
+          {% if c.promise_to_confirm %}<span class="badge b-promise">promesse à confirmer</span>{% endif %}</td>
+        <td class="n">{{ c.count }}</td>
+        <td class="n"><b>{{ c.total|money }}</b> {{ c.currency }}</td>
+        <td class="n">{{ c.oldest_days }} j</td>
+        <td><span class="badge {{ 'b-late' if c.bucket in ('61-90','90+') else 'b-warn' }}">{{ labels[c.bucket] }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if more_chases %}<p class="small"><a href="/app/invoices?f=retard">+ {{ more_chases }} autre(s) client(s) — voir toutes les factures en retard</a></p>{% endif %}
+  {% else %}
+  <p>Rien à relancer aujourd'hui. 🎉</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Âge des créances</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Devise</th>{% for b in buckets %}<th class="n">{{ labels[b] }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for cur, row in report.totals.items() %}
+      <tr><td><b>{{ cur }}</b></td>{% for b in buckets %}<td class="n">{{ row[b]|money }}</td>{% endfor %}</tr>
+    {% endfor %}
+      <tr><td class="mute">Nombre</td>{% for b in buckets %}<td class="n mute">{{ report.counts[b] }}</td>{% endfor %}</tr>
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

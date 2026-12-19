@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Factures · YUGERTEN COLLECT{% endblock %}
+{% block body %}
+<h1>Factures</h1>
+<div class="pills">
+  {% for key, label in filters.items() %}<a href="/app/invoices?f={{ key }}" class="{{ 'on' if key == current }}">{{ label }}</a>{% endfor %}
+</div>
+<div class="card">
+  {% if items %}
+  <div class="scroll"><table>
+    <thead><tr><th>N°</th><th>Client</th><th>Émise</th><th>Échéance</th><th class="n">Montant</th><th class="n">Reste dû</th><th>Statut</th></tr></thead>
+    <tbody>
+    {% for r, label, css in items %}
+      <tr>
+        <td>{{ r.invoice_number }}</td><td>{{ r.customer_name }}</td>
+        <td>{{ r.issue_date|fr_date }}</td><td>{{ r.due_date|fr_date }}</td>
+        <td class="n">{{ r.gross_amount|money }} {{ r.currency }}</td>
+        <td class="n"><b>{{ r.open_balance|money }}</b> {{ r.currency }}</td>
+        <td><span class="badge b-{{ css }}">{{ label }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if truncated %}<p class="mute small">{{ total }} factures au total : seules les 500 premières sont affichées.</p>{% endif %}
+  {% else %}
+  <p>Aucune facture dans cette vue.</p>
+  {% endif %}
+</div>
+{% endblock %}

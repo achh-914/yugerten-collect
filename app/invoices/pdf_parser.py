@@ -20,6 +20,10 @@ _ITEM = re.compile(
     rf"^(\d+)\s+(.+?)\s+(\d+,\d{{2}})\s+({_AMT})\s+([A-Z]{{3}})\s+"
     rf"(\d+(?:,\d+)?)\s*%\s+({_AMT})\s+([A-Z]{{3}})$"
 )
+# 2e modèle: "description  qté [h]  prix MAD  total MAD" (sans TVA par ligne)
+_ITEM_SIMPLE = re.compile(
+    rf"^(.+?)\s+(\d+(?:,\d+)?)(?:\s*h)?\s+({_AMT})\s+([A-Z]{{3}})\s+({_AMT})\s+([A-Z]{{3}})$"
+)
 
 
 @dataclass(frozen=True)
@@ -106,11 +110,11 @@ def _lines(frags: list[tuple[float, float, str]], tol: float = 2.0) -> list[str]
 
 def _party_blocks(frags: list[tuple[float, float, str]]) -> tuple[str, str] | None:
     """Texte des colonnes VENDEUR (gauche) et CLIENT (droite)."""
-    vend = next((f for f in frags if f[2] == "VENDEUR"), None)
-    cli = next((f for f in frags if f[2] == "CLIENT" and vend
+    vend = next((f for f in frags if f[2] in ("VENDEUR", "FOURNISSEUR")), None)
+    cli = next((f for f in frags if f[2] in ("CLIENT", "FACTURÉ À") and vend
                 and abs(f[1] - vend[1]) < 3), None)
-    objet = next((f for f in frags if f[2].startswith("Objet") and vend
-                  and f[1] < vend[1]), None)
+    objet = next((f for f in frags if vend and f[1] < vend[1]
+                  and f[2].startswith(("Objet", "Détail des prestations"))), None)
     if not (vend and cli and objet):
         return None
     split = cli[0] - 3
@@ -122,7 +126,7 @@ def _party_blocks(frags: list[tuple[float, float, str]]) -> tuple[str, str] | No
 
 def _name_from_block(block: str, header: str) -> str | None:
     lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
-    if lines and lines[0] == header:
+    if lines and lines[0] in header:
         lines = lines[1:]
     return lines[0] if lines else None
 
@@ -133,15 +137,15 @@ def parse_invoice_text(text: str, source: str = "") -> ExtractedInvoice:
     lines = [ln.strip() for ln in text.splitlines()]
     inv = ExtractedInvoice(source=source)
 
-    inv.number = _field(r"N°\s*([A-Z0-9][A-Z0-9\-/]*\d[A-Z0-9\-/]*)", text)
+    inv.number = _field(r"[Nn]°\s*:?\s*([A-Z0-9][A-Z0-9\-/]*\d[A-Z0-9\-/]*)", text)
     for attr, label in (("issue_date", "émission"), ("due_date", "échéance")):
         raw = _field(rf"Date d[’']{label}\s*:\s*(\d{{2}}/\d{{2}}/\d{{4}})", text)
         if raw:
             setattr(inv, attr, parse_date(raw))
 
     # lignes d'articles: entre l'en-tête du tableau et "Total HT"
-    start = next((i for i, ln in enumerate(lines) if "Désignation" in ln), None)
-    end = next((i for i, ln in enumerate(lines) if ln.startswith("Total HT")), None)
+    start = next((i for i, ln in enumerate(lines) if "désignation" in ln.lower()), None)
+    end = next((i for i, ln in enumerate(lines) if ln.startswith(("Total HT", "Sous-total HT"))), None)
     if start is not None and end is not None:
         for ln in lines[start + 1:end]:
             m = _ITEM.match(ln)
@@ -149,6 +153,10 @@ def parse_invoice_text(text: str, source: str = "") -> ExtractedInvoice:
                 inv.items.append(Item(m.group(2), parse_amount(m.group(3)),
                                       parse_amount(m.group(7)), m.group(8)))
                 inv.currencies.update({m.group(5), m.group(8)})
+            elif m := _ITEM_SIMPLE.match(ln):
+                inv.items.append(Item(m.group(1), parse_amount(m.group(2)),
+                                      parse_amount(m.group(5)), m.group(6)))
+                inv.currencies.update({m.group(4), m.group(6)})
 
     for attr, label in (("total_ht", "Total HT"), ("vat", "TVA"),
                         ("ttc", "Total TTC"), ("paid", "Montant payé"),
@@ -157,6 +165,19 @@ def parse_invoice_text(text: str, source: str = "") -> ExtractedInvoice:
         if got:
             setattr(inv, attr, got[0])
             inv.currencies |= got[1]
+
+    # autres libellés, seulement si le libellé principal est absent
+    for attr, label in (("total_ht", "Sous-total HT"), ("ttc", "TOTAL TTC"),
+                        ("balance", "SOLDE RESTANT À PAYER")):
+        if getattr(inv, attr) is None and (got := _after_label(lines, label)):
+            setattr(inv, attr, got[0])
+            inv.currencies |= got[1]
+    if inv.paid is None:
+        pat = re.compile(rf"^Paiement reçu le \d{{2}}/\d{{2}}/\d{{4}}\s+({_AMT})\s+([A-Z]{{3}})$")
+        found = [m for ln in lines if (m := pat.match(ln))]
+        if found:
+            inv.paid = sum((parse_amount(m.group(1)) for m in found), Decimal("0"))
+            inv.currencies |= {m.group(2) for m in found}
     rate = _field(r"TVA\s*\((\d+(?:,\d+)?)\s*%\)", text)
     if rate:
         inv.vat_rate = Decimal(rate.replace(",", "."))
@@ -190,8 +211,8 @@ def extract_invoice(path: str | Path) -> ExtractedInvoice:
 
     if blocks:
         seller, client = blocks
-        inv.seller_name = _name_from_block(seller, "VENDEUR")
-        inv.client_name = _name_from_block(client, "CLIENT")
+        inv.seller_name = _name_from_block(seller, ("VENDEUR", "FOURNISSEUR"))
+        inv.client_name = _name_from_block(client, ("CLIENT", "FACTURÉ À"))
         inv.seller_ice = _digits_or_none(_field(r"ICE\s*:\s*(\S+)", seller))
         inv.seller_if = _digits_or_none(_field(r"\bIF\s*:\s*(\S+)", seller))
         inv.client_ice = _digits_or_none(_field(r"ICE\s*:\s*(\S+)", client))
