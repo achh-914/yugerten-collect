@@ -72,8 +72,26 @@ def _invoice(s: Session, invoice_id: uuid.UUID):
     return row
 
 
+def contact_blockers(s: Session, invoice_id: uuid.UUID, channel: str = "all") -> list[str]:
+    """Raisons pour lesquelles on ne doit PAS contacter ce débiteur (holds + opposition).
+
+    Ne regarde PAS le kill switch: préparer un brouillon n'est pas envoyer.
+    """
+    if channel not in CHANNELS:
+        raise ValueError(f"canal inconnu: {channel}")
+    inv = _invoice(s, invoice_id)
+    reasons = []
+    holds = active_holds(s, invoice_id)
+    if holds:
+        reasons.append(f"facture en pause: {', '.join(holds)}")
+    blocked = active_customer_blocks(s, inv.customer_id)
+    if "all" in blocked or channel in blocked or (channel == "all" and blocked):
+        reasons.append(f"contact interdit par le client ({', '.join(sorted(blocked))})")
+    return reasons
+
+
 def can_contact(s: Session, invoice_id: uuid.UUID, channel: str = "all") -> ContactDecision:
-    """LA porte unique avant tout envoi ou traitement automatique.
+    """LA porte unique avant tout ENVOI ou traitement automatique.
 
     Tout futur adaptateur de canal (email, SMS, voix) DOIT passer ici.
     """
@@ -81,13 +99,9 @@ def can_contact(s: Session, invoice_id: uuid.UUID, channel: str = "all") -> Cont
         raise ValueError(f"canal inconnu: {channel}")
     if not outbound_enabled(s):
         return ContactDecision(False, "kill switch: traitement désactivé pour ce tenant")
-    inv = _invoice(s, invoice_id)
-    holds = active_holds(s, invoice_id)
-    if holds:
-        return ContactDecision(False, f"facture en pause: {', '.join(holds)}")
-    blocked = active_customer_blocks(s, inv.customer_id)
-    if "all" in blocked or channel in blocked or (channel == "all" and blocked):
-        return ContactDecision(False, f"contact interdit par le client ({', '.join(sorted(blocked))})")
+    reasons = contact_blockers(s, invoice_id, channel)
+    if reasons:
+        return ContactDecision(False, "; ".join(reasons))
     return ContactDecision(True)
 
 
